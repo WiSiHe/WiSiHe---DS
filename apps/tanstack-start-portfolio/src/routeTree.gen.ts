@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as DesignSystemRouteRouteImport } from './routes/design-system/route'
+import { Route as PaintRevealRouteImport } from './routes/paint-reveal'
 import { Route as PaintingsRouteRouteImport } from './routes/paintings/route'
 import { Route as PhotographyRouteRouteImport } from './routes/photography/route'
 import { Route as PresentationsRouteRouteImport } from './routes/presentations/route'
@@ -65,6 +66,11 @@ const IndexRoute = IndexRouteImport.update({
 const DesignSystemRouteRoute = DesignSystemRouteRouteImport.update({
   id: '/design-system',
   path: '/design-system',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PaintRevealRoute = PaintRevealRouteImport.update({
+  id: '/paint-reveal',
+  path: '/paint-reveal',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PaintingsRouteRoute = PaintingsRouteRouteImport.update({
@@ -308,6 +314,7 @@ export interface FileRoutesByFullPath {
   '/recipes': typeof RecipesRouteRouteWithChildren
   '/three-d': typeof ThreeDRouteRouteWithChildren
   '/videos': typeof VideosRouteRouteWithChildren
+  '/paint-reveal': typeof PaintRevealRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/api/og': typeof ApiOgRoute
   '/api/paintings': typeof ApiPaintingsRoute
@@ -349,6 +356,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/paint-reveal': typeof PaintRevealRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/api/og': typeof ApiOgRoute
   '/api/paintings': typeof ApiPaintingsRoute
@@ -399,6 +407,7 @@ export interface FileRoutesById {
   '/recipes': typeof RecipesRouteRouteWithChildren
   '/three-d': typeof ThreeDRouteRouteWithChildren
   '/videos': typeof VideosRouteRouteWithChildren
+  '/paint-reveal': typeof PaintRevealRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/api/og': typeof ApiOgRoute
   '/api/paintings': typeof ApiPaintingsRoute
@@ -450,6 +459,7 @@ export interface FileRouteTypes {
     | '/recipes'
     | '/three-d'
     | '/videos'
+    | '/paint-reveal'
     | '/sitemap.xml'
     | '/api/og'
     | '/api/paintings'
@@ -491,6 +501,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/paint-reveal'
     | '/sitemap.xml'
     | '/api/og'
     | '/api/paintings'
@@ -540,6 +551,7 @@ export interface FileRouteTypes {
     | '/recipes'
     | '/three-d'
     | '/videos'
+    | '/paint-reveal'
     | '/sitemap.xml'
     | '/api/og'
     | '/api/paintings'
@@ -590,6 +602,7 @@ export interface RootRouteChildren {
   RecipesRouteRoute: typeof RecipesRouteRouteWithChildren
   ThreeDRouteRoute: typeof ThreeDRouteRouteWithChildren
   VideosRouteRoute: typeof VideosRouteRouteWithChildren
+  PaintRevealRoute: typeof PaintRevealRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   ApiOgRoute: typeof ApiOgRoute
   ApiPaintingsRoute: typeof ApiPaintingsRoute
@@ -619,6 +632,13 @@ declare module '@tanstack/react-router' {
       path: '/design-system'
       fullPath: '/design-system'
       preLoaderRoute: typeof DesignSystemRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/paint-reveal': {
+      id: '/paint-reveal'
+      path: '/paint-reveal'
+      fullPath: '/paint-reveal'
+      preLoaderRoute: typeof PaintRevealRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/paintings': {
@@ -1076,6 +1096,7 @@ const rootRouteChildren: RootRouteChildren = {
   RecipesRouteRoute: RecipesRouteRouteWithChildren,
   ThreeDRouteRoute: ThreeDRouteRouteWithChildren,
   VideosRouteRoute: VideosRouteRouteWithChildren,
+  PaintRevealRoute: PaintRevealRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   ApiOgRoute: ApiOgRoute,
   ApiPaintingsRoute: ApiPaintingsRoute,

@@ -349,4 +349,44 @@ export const getPreviewStatus = createServerFn({ method: 'GET' }).handler(async 
   enabled: isPreviewEnabled(request),
 }));
 
+export interface RandomPainting {
+  _id: string;
+  slug: string;
+  title: string | null;
+  url: string;
+  aspectRatio: number;
+}
+
+const RANDOM_PAINTING_FILTER =
+  '_type == "painting" && defined(slug.current) && defined(image.asset) && isNSFW != true';
+
+/** Picks one random, safe-for-work painting (used by the /paint-reveal test page). */
+export const getRandomPainting = createServerFn({ method: 'GET' }).handler(
+  async ({ request }): Promise<RandomPainting | null> => {
+    const count = (await fetchSanity<number>(request, `count(*[${RANDOM_PAINTING_FILTER}])`)) || 0;
+    if (count === 0) return null;
+    const painting = await fetchSanity<{
+      _id: string;
+      slug: string;
+      title: string | null;
+      image: Parameters<typeof urlForImage>[0] & { aspectRatio?: number | null };
+    } | null>(
+      request,
+      `*[${RANDOM_PAINTING_FILTER}] | order(_id asc) [$index] {
+        _id, "slug": slug.current, title,
+        image { ..., "aspectRatio": asset->metadata.dimensions.aspectRatio }
+      }`,
+      { index: Math.floor(Math.random() * count) },
+    );
+    if (!painting?.image) return null;
+    return {
+      _id: painting._id,
+      slug: painting.slug,
+      title: painting.title,
+      url: urlForImage(painting.image).width(2000).auto('format').quality(85).url(),
+      aspectRatio: painting.image.aspectRatio || 4 / 3,
+    };
+  },
+);
+
 export { imageUrl };

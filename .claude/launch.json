@@ -8,6 +8,19 @@
       "port": 1992
     },
     {
+      "name": "tanstack-start-portfolio-alt",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "--filter",
+        "tanstack-start-portfolio",
+        "dev",
+        "--port",
+        "1993",
+        "--strictPort"
+      ],
+      "port": 1993
+    },
+    {
       "name": "pinball-lottery",
       "runtimeExecutable": "node",
       "runtimeArgs": ["/Users/henrik.sissener/Dev/Claude/lottery-june/server.js"],
