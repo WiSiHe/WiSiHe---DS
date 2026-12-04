@@ -5,9 +5,9 @@ import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import type { PaintingDetailData } from '@/server/fns';
 import { PaintingDetailView } from './PaintingDetailView';
 
-// Renders the real painting detail view. The paint-reveal wash (sepia canvas the cursor paints
-// colour back into) is a desktop hover effect: it must never cover the painting on touch screens,
-// and never sit on top of the NSFW blur (it would show the artwork unblurred).
+// Renders the real painting detail view. Paint mode (a sepia canvas the cursor paints colour back
+// into) is opt-in via a toggle, desktop only: it must never cover the painting by default, never
+// appear on touch screens, and never sit on top of the NSFW blur (it would show the artwork unblurred).
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 vi.mock('@tanstack/react-router', () => ({
@@ -109,10 +109,11 @@ function renderDetail(overrides: Partial<PaintingDetailData> = {}) {
   act(() => {
     root?.render(<PaintingDetailView painting={{ ...painting, ...overrides }} />);
   });
-  const toggle = [...container.querySelectorAll('button')].find(b =>
-    /full colour/i.test(b.textContent ?? ''),
-  );
-  return { canvas: container.querySelector('canvas'), toggle };
+  return container;
+}
+
+function paintModeToggle(view: HTMLElement) {
+  return [...view.querySelectorAll('button')].find(b => b.textContent?.includes('Paint mode'));
 }
 
 afterEach(() => {
@@ -123,25 +124,52 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('PaintingDetailView paint reveal', () => {
-  it('covers the painting with the paint-reveal wash on a fine-pointer (desktop) device', () => {
+describe('PaintingDetailView paint mode', () => {
+  it('shows the painting in full colour until paint mode is switched on', () => {
     stubPointer(true);
-    const { canvas, toggle } = renderDetail();
-    expect(canvas).not.toBeNull();
-    expect(toggle).toBeDefined();
+    const view = renderDetail();
+    const toggle = paintModeToggle(view);
+    expect(toggle?.getAttribute('aria-pressed')).toBe('false');
+    expect(view.querySelector('canvas')).toBeNull();
+
+    act(() => toggle?.click());
+    expect(toggle?.getAttribute('aria-pressed')).toBe('true');
+    expect(view.querySelector('canvas')).not.toBeNull();
+
+    act(() => toggle?.click());
+    expect(view.querySelector('canvas')).toBeNull();
   });
 
-  it('never washes the painting on touch screens', () => {
+  it('offers brush choices only in paint mode, and switching brush keeps the painted canvas', () => {
+    stubPointer(true);
+    const view = renderDetail();
+    const brushButton = (name: string) =>
+      [...view.querySelectorAll('button')].find(b => b.textContent === name);
+    expect(brushButton('Wet & soft')).toBeUndefined();
+
+    act(() => paintModeToggle(view)?.click());
+    const canvas = view.querySelector('canvas');
+    const wet = brushButton('Wet & soft');
+    expect(brushButton('Dry bristle')?.getAttribute('aria-pressed')).toBe('true');
+
+    act(() => wet?.click());
+    expect(wet?.getAttribute('aria-pressed')).toBe('true');
+    expect(brushButton('Dry bristle')?.getAttribute('aria-pressed')).toBe('false');
+    // Same canvas element: the strokes already painted were not wiped.
+    expect(view.querySelector('canvas')).toBe(canvas);
+  });
+
+  it('offers no paint mode on touch screens', () => {
     stubPointer(false);
-    const { canvas, toggle } = renderDetail();
-    expect(canvas).toBeNull();
-    expect(toggle).toBeUndefined();
+    const view = renderDetail();
+    expect(paintModeToggle(view)).toBeUndefined();
+    expect(view.querySelector('canvas')).toBeNull();
   });
 
-  it('does not put the wash over the NSFW blur', () => {
+  it('offers no paint mode while the NSFW blur is up', () => {
     stubPointer(true);
-    const { canvas, toggle } = renderDetail({ isNSFW: true });
-    expect(canvas).toBeNull();
-    expect(toggle).toBeUndefined();
+    const view = renderDetail({ isNSFW: true });
+    expect(paintModeToggle(view)).toBeUndefined();
+    expect(view.querySelector('canvas')).toBeNull();
   });
 });

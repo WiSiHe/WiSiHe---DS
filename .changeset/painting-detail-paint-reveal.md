@@ -2,4 +2,4 @@
 "tanstack-start-portfolio": minor
 ---
 
-Painting detail pages open in sepia on desktop and let visitors brush the colour back in with the cursor, with a "Show full colour" toggle. Touch screens and NSFW paintings are unaffected.
+Painting detail pages get an opt-in "Paint mode" on desktop: the painting turns sepia and visitors brush its colour back in with the cursor, choosing between four brushes (Dry bristle, Wet & soft, Scratchy, Fine detail). Paintings show in full colour by default; touch screens and NSFW paintings are unaffected.

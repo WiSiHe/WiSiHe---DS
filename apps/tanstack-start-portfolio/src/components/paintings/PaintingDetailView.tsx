@@ -2,6 +2,7 @@
 
 import {
   IconArrowRight,
+  IconBrush,
   IconChevronLeft,
   IconChevronRight,
   IconExternalLink,
@@ -27,6 +28,7 @@ import { ShareButton } from '@/components/detail/ShareButton';
 import { RouterLink } from '@/components/layout/RouterLink';
 import { SharedLayoutFrame } from '@/components/motion/SharedLayoutFrame';
 import { PaintRevealOverlay } from '@/components/paint-reveal/PaintRevealOverlay';
+import { BRUSH_PRESETS } from '@/components/paint-reveal/paintRevealBrush';
 import Image from '@/components/ui/Image';
 import { AnalyticsEvent, trackEvent } from '@/lib/analytics/posthog';
 import {
@@ -61,23 +63,17 @@ const carouselNavClass = cn(
 
 const PAINTING_MAX_HEIGHT = 'min(78vh, 920px)';
 
-/**
- * Sepia placeholder for slides waiting on their paint-reveal wash. Gated on the same media query as
- * `prefersFinePointerHover`, so it applies before hydration on desktop (no colour flash) and never on
- * touch screens, where the effect is off.
- */
-const PAINT_WASH_PLACEHOLDER =
-  '[@media(hover:hover)_and_(pointer:fine)]:grayscale [@media(hover:hover)_and_(pointer:fine)]:sepia';
-
 export function PaintingDetailView({ painting }: PaintingDetailViewProps) {
   const { theme } = useThemeStore();
   const isDark = getResolvedTheme(theme) === 'dark';
   const galleryHref = usePaintingsGalleryReturnUrl();
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [nsfwRevealed, setNsfwRevealed] = useState(false);
-  // Paint reveal: desktop only (fine pointer + hover), so touch keeps full colour and carousel swipes.
+  // Paint mode (opt-in): the painting turns sepia and the cursor brushes its colour back in. Desktop
+  // only (fine pointer + hover), so touch keeps full colour and carousel swipes.
   const [canPaint, setCanPaint] = useState(false);
-  const [paintMode, setPaintMode] = useState(true);
+  const [paintMode, setPaintMode] = useState(false);
+  const [brushName, setBrushName] = useState('Dry bristle');
   const [washReadyIndex, setWashReadyIndex] = useState<number | null>(null);
   const [emblaRef, emblaApi] = useEmblaCarousel({ loop: true });
 
@@ -123,7 +119,7 @@ export function PaintingDetailView({ painting }: PaintingDetailViewProps) {
   const activeImage = images[selectedIndex] ?? images[0];
   const activePalette = (activeImage?.palette ?? null) as SanityPalette | null;
   const showNsfwBlur = isNSFW && !nsfwRevealed;
-  const washWanted = paintMode && !showNsfwBlur;
+  const washWanted = canPaint && paintMode && !showNsfwBlur;
 
   const detailRows = [
     { label: 'Date', value: formattedPaintedAt },
@@ -266,13 +262,15 @@ export function PaintingDetailView({ painting }: PaintingDetailViewProps) {
                           className={cn(
                             'object-contain',
                             showNsfwBlur && getNsfwImageBlurClass('card'),
-                            washWanted && washReadyIndex !== index && PAINT_WASH_PLACEHOLDER,
+                            // Sepia until the wash canvas is drawn, so turning paint mode on never flashes colour.
+                            washWanted && washReadyIndex !== index && 'grayscale sepia',
                           )}
                           sizes='(max-width: 1024px) 100vw, 72vw'
                         />
-                        {canPaint && washWanted && index === selectedIndex ? (
+                        {washWanted && index === selectedIndex ? (
                           <PaintRevealOverlay
                             src={img.url}
+                            brush={BRUSH_PRESETS[brushName]}
                             onReady={() => setWashReadyIndex(index)}
                             className='z-10'
                           />
@@ -300,11 +298,41 @@ export function PaintingDetailView({ painting }: PaintingDetailViewProps) {
             ) : null}
 
             {canPaint && !showNsfwBlur ? (
-              <div className='z-10 mt-4 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-sm text-foreground-muted'>
-                {paintMode ? <p>Brush over the painting to bring its colour back.</p> : null}
-                <Button variant='tertiary' size='small' onClick={() => setPaintMode(mode => !mode)}>
-                  {paintMode ? 'Show full colour' : 'Paint it in again'}
-                </Button>
+              <div className='z-10 mt-4 flex flex-col items-center gap-3 text-sm text-foreground-muted'>
+                <div className='flex flex-wrap items-center justify-center gap-x-3 gap-y-1'>
+                  <Button
+                    variant={paintMode ? 'primary' : 'secondary'}
+                    size='small'
+                    className='rounded-full'
+                    aria-pressed={paintMode}
+                    onClick={() => {
+                      setPaintMode(mode => !mode);
+                      setWashReadyIndex(null);
+                    }}
+                  >
+                    <IconBrush className='size-4' aria-hidden />
+                    Paint mode
+                  </Button>
+                  {paintMode ? <p>Brush over the painting to bring its colour back.</p> : null}
+                </div>
+                {paintMode ? (
+                  // Switching brush keeps what is already painted; it only changes the next strokes.
+                  <fieldset className='flex flex-wrap justify-center gap-1.5'>
+                    <legend className='sr-only'>Brush</legend>
+                    {Object.keys(BRUSH_PRESETS).map(name => (
+                      <Button
+                        key={name}
+                        variant={name === brushName ? 'secondary' : 'tertiary'}
+                        size='small'
+                        className='rounded-full'
+                        aria-pressed={name === brushName}
+                        onClick={() => setBrushName(name)}
+                      >
+                        {name}
+                      </Button>
+                    ))}
+                  </fieldset>
+                ) : null}
               </div>
             ) : null}
 
