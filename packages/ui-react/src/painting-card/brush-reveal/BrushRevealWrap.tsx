@@ -1,7 +1,7 @@
 'use client';
 
 import { cn } from '@wisihe/utils';
-import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useMemo, useState } from 'react';
 import { useHydrationSafeReducedMotion } from '../../motion/useHydrationSafeReducedMotion';
 import { prefersFinePointerHover } from '../hooks/useMediaCapabilities';
 import { BrushRevealProvider } from './BrushRevealContext';
@@ -15,7 +15,10 @@ type BrushRevealWrapProps = {
   hovered?: boolean;
 };
 
-/** Provides grid band hover state for `BrushRevealLayer`. */
+/**
+ * Provides grid band hover state for `BrushRevealLayer`.
+ * Fine-pointer hover only: touch devices never reveal, so the band and title never cover the painting.
+ */
 export function BrushRevealWrap({
   children,
   className,
@@ -24,7 +27,6 @@ export function BrushRevealWrap({
 }: BrushRevealWrapProps) {
   const reduceMotion = useHydrationSafeReducedMotion();
   const [pointerActive, setPointerActive] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
 
   const isControlled = hovered !== undefined;
   const isActive = enabled && (isControlled ? Boolean(hovered) : pointerActive);
@@ -38,19 +40,6 @@ export function BrushRevealWrap({
     }),
     [isActive, reduceMotion],
   );
-
-  // Touch has no hover: reveal the card under a thin line through the middle of the screen while scrolling.
-  useEffect(() => {
-    const element = ref.current;
-    if (!enabled || isControlled || reduceMotion || !element) return undefined;
-    if (prefersFinePointerHover()) return undefined;
-    const observer = new IntersectionObserver(
-      ([entry]) => setPointerActive(Boolean(entry?.isIntersecting)),
-      { rootMargin: '-48% 0px -48% 0px' },
-    );
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [enabled, isControlled, reduceMotion]);
 
   const activate = () => {
     if (!prefersFinePointerHover()) return;
@@ -69,7 +58,7 @@ export function BrushRevealWrap({
   return (
     <BrushRevealProvider value={contextValue}>
       <div
-        ref={ref}
+        data-brush-active={isActive ? 'true' : 'false'}
         className={cn('h-full w-full', className)}
         {...(isControlled
           ? {}
